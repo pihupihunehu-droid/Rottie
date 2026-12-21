@@ -53,7 +53,23 @@ These are read-only inspiration; no code is copied verbatim.
 - Navigation shell: Home, Projects, Assets, Settings + immersive editor route, preview and export sheets.
 - Back navigation (Android Back) dismisses overlays first, then leaves the editor.
 - **Real glass**: `ui/Glass.kt` uses an Android `View` with `RenderEffect` + AGSL `RuntimeShader` (API 33+) that samples the composited backdrop and displaces UVs around a lens centre — the background actually bends, with a small chromatic rim. API 31–32 falls back to backdrop blur; below 31 the ambient gradient renders normally.
-- Editor contains canvas preview, tool strip, playback, dope-sheet timeline (clips + bezier diamonds + hold squares + playhead), and docked tabs (Layers / Transform / Effects / Easing).
+- Editor is a **fixed 5-zone layout** (no whole-screen scroll): top bar (56dp) → tool strip (48dp) → canvas (weight 1f, grid + artboard + selection handles) → inspector (104dp) → timeline (196dp).
+- Bottom navigation uses `Scaffold.bottomBar` — a bare `NavigationBar` placed in a `Box` renders at the **top** instead of the bottom.
+- Timeline = transport (play/pause, frame step, scrubber) + ruler + one dope-sheet row per layer (clips, bezier diamonds, hold squares, playhead).
+
+## Micro-interactions & user expectations
+
+Reusable primitives live in `ui/Motion.kt`:
+
+- `pressScale()` — spring dip (`0.95×`) on pointer-down, bounce back on release; observes raw pointer events so the child's ripple/click still works. Applied to nav icons, buttons, tool/inspector chips, cards, clips and keyframe dots.
+- `rememberPulse()` — gentle 900ms canvas glow pulse on the selected object.
+- Route change: editor slides up over the tab shell; back slides it down.
+- Tab change: direction-aware horizontal crossfade (forward slides left, backward slides right).
+- Sheets: `FadeScrim` fades the backdrop, `SlideUpSheet` slides content up from the bottom edge; the last overlay is remembered so the exit animation has content to animate.
+- Play/pause icon crossfades; frame-step and play toggle emit haptics.
+- Keyframe dots: tap selects (spring `1.5×` + white ring), tap again deselects; clip blocks select with a green border + `1.04×` lift; haptic feedback on every selection.
+- Playhead follows the frame with a spring instead of jumping pixel-by-pixel.
+- Android Back dismisses the topmost layer first: overlay → editor → non-home tab → exit.
 
 ## Milestone 1 (current)
 
