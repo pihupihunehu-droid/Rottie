@@ -48,9 +48,17 @@ APK: `android/app/build/outputs/apk/debug/app-debug.apk`
 
 These are read-only inspiration; no code is copied verbatim.
 
-## Milestone 0 (current)
+## Screens & glass UI
 
-- ✅ Rust core: easing, fade in/out, keyframe evaluation, 4 blur definitions, motion-blur velocity formula
+- Navigation shell: Home, Projects, Assets, Settings + immersive editor route, preview and export sheets.
+- Back navigation (Android Back) dismisses overlays first, then leaves the editor.
+- **Real glass**: `ui/Glass.kt` uses an Android `View` with `RenderEffect` + AGSL `RuntimeShader` (API 33+) that samples the composited backdrop and displaces UVs around a lens centre — the background actually bends, with a small chromatic rim. API 31–32 falls back to backdrop blur; below 31 the ambient gradient renders normally.
+- Editor contains canvas preview, tool strip, playback, dope-sheet timeline (clips + bezier diamonds + hold squares + playhead), and docked tabs (Layers / Transform / Effects / Easing).
+
+## Milestone 1 (current)
+
+- ✅ Rust core: Theatre-style keyframes (`id`, `handles`, `connected_right`, `kind`), bezier easing, Fabric-style scalar transforms + z-order, undo/redo + scrub transactions, timeline time↔px + snapping
 - ✅ Lottie JSON export with `ef` ty 29 Gaussian blur + compatibility report
-- ✅ JNI bridge + Compose UI with live frame/opacity preview
-- ⏭️ Next: Skia preview renderer, layer panel, timeline keyframe editing, MP4/GIF exporters
+- ✅ JNI bridge + Compose UI: navigation shell, glass refraction, dope-sheet timeline, preview/export sheets
+- ✅ 19 Rust tests passing; debug APK builds for arm64-v8a + armeabi-v7a
+- ⏭️ Next: native Skia canvas renderer, real file import/export, MP4/GIF exporters, project persistence

@@ -2,7 +2,9 @@
 //! Inspired by react-timeline-editor's `utils/deal_data.ts` and `RowDnd`
 //! (time<->pixel, grid snap, assist positions), ported to a Rust core.
 
+use crate::model::Project;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct TimelineLayout {
@@ -111,6 +113,75 @@ pub fn assist_positions(tracks: &[Track], playhead: f32, layout: &TimelineLayout
     out.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     out.dedup_by(|a, b| (*a - *b).abs() < 0.5);
     out
+}
+
+/// Demo tracks for the dope-sheet UI (one row per layer).
+pub fn demo_tracks(project: &Project) -> Vec<Track> {
+    project
+        .layers
+        .iter()
+        .map(|l| Track {
+            id: l.id,
+            name: l.name.clone(),
+            height: 48.0,
+            clips: vec![Clip {
+                id: l.id,
+                layer_id: l.id,
+                start: 0.0,
+                end: project.frames as f32,
+                label: format!("{} track", l.kind.name()),
+                locked: false,
+            }],
+        })
+        .collect()
+}
+
+impl crate::model::LayerKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Shape => "shape",
+            Self::Solid => "solid",
+            Self::Image => "image",
+            Self::Text => "text",
+            Self::Null => "null",
+            Self::Precomp => "precomp",
+        }
+    }
+}
+
+/// Full dope-sheet payload for Kotlin: layout, tracks, snap assists,
+/// keyframe points (diamonds/squares) and current playhead.
+pub fn timeline_json(project: &Project, playhead: f32, layout: &TimelineLayout) -> serde_json::Value {
+    let tracks = demo_tracks(project);
+    let keyframes: Vec<_> = project
+        .layers
+        .iter()
+        .map(|l| {
+            let points: Vec<_> = l
+                .opacity
+                .keyframes
+                .iter()
+                .map(|k| {
+                    json!({
+                        "id": k.id,
+                        "t": k.t,
+                        "v": k.s,
+                        "kind": format!("{:?}", k.kind),
+                        "connected": k.connected_right
+                    })
+                })
+                .collect();
+            json!({ "layer": l.id, "name": l.name, "points": points })
+        })
+        .collect();
+
+    json!({
+        "layout": layout,
+        "playhead": playhead,
+        "tracks": tracks,
+        "assists": assist_positions(&tracks, playhead, layout),
+        "keyframes": keyframes
+    })
 }
 
 #[cfg(test)]

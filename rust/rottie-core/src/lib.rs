@@ -1,6 +1,8 @@
 pub mod easing;
 pub mod effects;
+pub mod history;
 pub mod model;
+pub mod shapes;
 pub mod timeline;
 pub mod lottie;
 pub mod jni;

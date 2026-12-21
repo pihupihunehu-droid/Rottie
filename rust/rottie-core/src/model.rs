@@ -1,14 +1,46 @@
 //! Internal scene model (`.ldproj` source of truth). Lottie is only an export target.
 
-use crate::easing::{lerp, EasingKind};
+use crate::easing::{lerp, Bezier, EasingKind};
 use serde::{Deserialize, Serialize};
+
+pub type KeyframeId = u32;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum KeyframeKind {
+    #[default]
+    Bezier,
+    Hold,
+}
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct Keyframe<T> {
+    pub id: KeyframeId,
     pub t: f32,
     pub s: T,
+    /// `[out_x, out_y, in_x, in_y]`; out handles describe the segment starting here.
+    #[serde(default = "default_handles")]
+    pub handles: [f32; 4],
     #[serde(default)]
-    pub easing: EasingKind,
+    pub connected_right: bool,
+    #[serde(default)]
+    pub kind: KeyframeKind,
+}
+
+pub fn default_handles() -> [f32; 4] {
+    EasingKind::EaseInOut.handles()
+}
+
+impl<T> Keyframe<T> {
+    pub fn new(id: KeyframeId, t: f32, s: T) -> Self {
+        Self {
+            id,
+            t,
+            s,
+            handles: default_handles(),
+            connected_right: true,
+            kind: KeyframeKind::Bezier,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -38,8 +70,11 @@ impl Animatable<f32> {
             let (a, b) = (&pair[0], &pair[1]);
             if frame >= a.t && frame <= b.t {
                 let span = (b.t - a.t).max(f32::EPSILON);
+                if a.kind == KeyframeKind::Hold || !a.connected_right {
+                    return a.s; // stepped / disconnected segment
+                }
                 let t = ((frame - a.t) / span).clamp(0.0, 1.0);
-                return lerp(a.s, b.s, a.easing.bezier().value_at(t));
+                return lerp(a.s, b.s, Bezier::from_handles(a.handles).value_at(t));
             }
         }
         last.s
@@ -47,17 +82,19 @@ impl Animatable<f32> {
 }
 
 pub fn fade_in(start: f32, frames: f32) -> Animatable<f32> {
-    Animatable::new(vec![
-        Keyframe { t: start, s: 0.0, easing: EasingKind::EaseInOut },
-        Keyframe { t: start + frames, s: 100.0, easing: EasingKind::Linear },
-    ])
+    let mut first = Keyframe::new(1, start, 0.0);
+    first.handles = EasingKind::EaseInOut.handles();
+    let mut last = Keyframe::new(2, start + frames, 100.0);
+    last.connected_right = false;
+    Animatable::new(vec![first, last])
 }
 
 pub fn fade_out(start: f32, frames: f32) -> Animatable<f32> {
-    Animatable::new(vec![
-        Keyframe { t: start, s: 100.0, easing: EasingKind::EaseInOut },
-        Keyframe { t: start + frames, s: 0.0, easing: EasingKind::Linear },
-    ])
+    let mut first = Keyframe::new(1, start, 100.0);
+    first.handles = EasingKind::EaseInOut.handles();
+    let mut last = Keyframe::new(2, start + frames, 0.0);
+    last.connected_right = false;
+    Animatable::new(vec![first, last])
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,11 +147,7 @@ impl Project {
                     id: 2,
                     name: "Background".into(),
                     kind: LayerKind::Solid,
-                    opacity: Animatable::new(vec![Keyframe {
-                        t: 0.0,
-                        s: 100.0,
-                        easing: EasingKind::Linear,
-                    }]),
+                    opacity: Animatable::new(vec![Keyframe::new(3, 0.0, 100.0)]),
                     blur: None,
                 },
             ],

@@ -9,4 +9,5 @@ object RottieCore {
     external fun nativeVersion(): String
     external fun nativeFadeOpacity(frame: Float, start: Float, frames: Float): Float
     external fun nativeDemoJson(frame: Float): String
+    external fun nativeTimelineJson(frame: Float): String
 }

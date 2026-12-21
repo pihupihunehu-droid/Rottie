@@ -12,6 +12,16 @@ impl Bezier {
     pub const LINEAR: Self = Self { x1: 0.0, y1: 0.0, x2: 1.0, y2: 1.0 };
     pub const EASE_IN_OUT: Self = Self { x1: 0.333, y1: 0.0, x2: 0.667, y2: 1.0 };
 
+    /// Theatre-style 4-tuple handles: x is clamped to [0,1], y may overshoot.
+    pub fn from_handles(h: [f32; 4]) -> Self {
+        Self {
+            x1: h[0].clamp(0.0, 1.0),
+            y1: h[1],
+            x2: h[2].clamp(0.0, 1.0),
+            y2: h[3],
+        }
+    }
+
     fn axis(u: f32, a: f32, b: f32) -> f32 {
         let v = 1.0 - u;
         3.0 * v * v * u * a + 3.0 * v * u * u * b + u * u * u
@@ -44,6 +54,13 @@ impl EasingKind {
         match self {
             Self::Linear => Bezier::LINEAR,
             Self::EaseInOut => Bezier::EASE_IN_OUT,
+        }
+    }
+
+    pub fn handles(self) -> [f32; 4] {
+        match self {
+            Self::Linear => [0.0, 0.0, 1.0, 1.0],
+            Self::EaseInOut => [0.333, 0.0, 0.667, 1.0],
         }
     }
 }

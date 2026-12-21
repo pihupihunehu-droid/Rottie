@@ -30,6 +30,20 @@ pub extern "system" fn Java_dev_rottie_app_RottieCore_nativeFadeOpacity(
 }
 
 #[no_mangle]
+pub extern "system" fn Java_dev_rottie_app_RottieCore_nativeTimelineJson(
+    env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    frame: jfloat,
+) -> jstring {
+    let p = Project::demo();
+    let layout = crate::timeline::TimelineLayout::default();
+    let doc = crate::timeline::timeline_json(&p, frame, &layout);
+    let text = serde_json::to_string(&doc).unwrap_or_else(|e| format!("{{\"error\":\"{e}\"}}"));
+    let s = env.new_string(text).expect("JNI: new_string failed");
+    s.into_raw()
+}
+
+#[no_mangle]
 pub extern "system" fn Java_dev_rottie_app_RottieCore_nativeDemoJson(
     env: JNIEnv<'_>,
     _class: JClass<'_>,

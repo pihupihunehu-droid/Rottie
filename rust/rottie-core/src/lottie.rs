@@ -17,7 +17,9 @@ impl LayerKind {
     }
 }
 
-fn opacity_json(project: &Project, layer: &crate::model::Layer) -> Value {
+fn opacity_json(_project: &Project, layer: &crate::model::Layer) -> Value {
+    use crate::model::KeyframeKind;
+
     let kfs = &layer.opacity.keyframes;
     if kfs.len() <= 1 {
         return json!({ "a": 0, "k": kfs.first().map(|k| k.s).unwrap_or(100.0) });
@@ -27,12 +29,16 @@ fn opacity_json(project: &Project, layer: &crate::model::Layer) -> Value {
     for (i, k) in kfs.iter().enumerate() {
         let mut obj = json!({ "t": k.t, "s": [k.s] });
         if i + 1 < kfs.len() {
-            obj["o"] = json!({ "x": [0.333], "y": [0.0] });
-            obj["i"] = json!({ "x": [0.667], "y": [1.0] });
+            // Lottie's ease between A and B = A.o + B.i.
+            let next = &kfs[i + 1];
+            obj["o"] = json!({ "x": [k.handles[0]], "y": [k.handles[1]] });
+            obj["i"] = json!({ "x": [next.handles[2]], "y": [next.handles[3]] });
+            if k.kind == KeyframeKind::Hold || !k.connected_right {
+                obj["h"] = json!(1);
+            }
         }
         out.push(obj);
     }
-    let _ = project;
     json!({ "a": 1, "k": out })
 }
 
