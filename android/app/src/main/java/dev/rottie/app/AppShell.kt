@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
@@ -40,12 +41,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -68,11 +70,16 @@ import androidx.compose.ui.unit.sp
 import dev.rottie.app.ui.FadeScrim
 import dev.rottie.app.ui.GlassSurface
 import dev.rottie.app.ui.RefractionBackdrop
+import dev.rottie.app.ui.RottieAccent
+import dev.rottie.app.ui.RottieColorScheme
+import dev.rottie.app.ui.RottieMuted
+import dev.rottie.app.ui.RottieShapes
+import dev.rottie.app.ui.RottieTypography
 import dev.rottie.app.ui.SlideUpSheet
 import dev.rottie.app.ui.pressScale
 
-private val UiMuted = Color(0xFFA8B3C7)
-private val UiAccent = Color(0xFF8AB4F8)
+private val UiMuted = RottieMuted
+private val UiAccent = RottieAccent
 
 enum class MainTab { Home, Projects, Assets, Settings }
 
@@ -109,7 +116,7 @@ fun RottieApp() {
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    MaterialTheme(colorScheme = RottieColorScheme, typography = RottieTypography, shapes = RottieShapes) {
         Box(Modifier.fillMaxSize()) {
             // Route transition: editor slides up over the tab shell and back down.
             AnimatedContent(
@@ -174,7 +181,7 @@ fun RottieApp() {
                     Modifier
                         .fillMaxSize()
                         .background(Color(0x88000000))
-                        .clickable(enabled = false) {},
+                        .clickable { overlay = null },
                 )
             }
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -206,9 +213,9 @@ private fun RottieBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
                 selected = selected == entry,
                 onClick = { onSelect(entry) },
                 icon = { Icon(entry.icon(), contentDescription = null, modifier = Modifier.pressScale()) },
-                label = { Text(entry.name, fontSize = 11.sp) },
+                label = { Text(entry.name, style = MaterialTheme.typography.labelMedium) },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color(0xFF8AB4F8),
+                    selectedIconColor = RottieAccent,
                     selectedTextColor = Color.White,
                     unselectedIconColor = Color(0xFF808899),
                     unselectedTextColor = Color(0xFF808899),
@@ -221,9 +228,9 @@ private fun RottieBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
 
 @Composable
 private fun ScreenHeader(title: String, subtitle: String) {
-    Text(title, fontSize = 28.sp, color = Color.White, fontWeight = FontWeight.SemiBold)
+    Text(title, style = MaterialTheme.typography.headlineLarge, color = Color.White)
     Spacer(Modifier.height(4.dp))
-    Text(subtitle, fontSize = 12.sp, color = UiMuted)
+    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = UiMuted)
 }
 
 /** Consistent list card: title + optional subtitle/value; chevron only when it navigates. */
@@ -234,6 +241,7 @@ private fun ListCardRow(
     value: String? = null,
     showChevron: Boolean = false,
     onClick: (() -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
     var mod = Modifier.fillMaxWidth().padding(vertical = 5.dp)
     if (onClick != null) mod = mod.pressScale().clickable(onClick = onClick)
@@ -244,13 +252,14 @@ private fun ListCardRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
                 if (subtitle != null) {
                     Spacer(Modifier.height(2.dp))
-                    Text(subtitle, fontSize = 11.sp, color = UiMuted)
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = UiMuted)
                 }
             }
-            if (value != null) Text(value, fontSize = 12.sp, color = Color(0xFFC7D2E4))
+            if (value != null) Text(value, style = MaterialTheme.typography.bodySmall, color = UiMuted)
+            trailingContent?.invoke()
             if (showChevron) {
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -273,17 +282,17 @@ private fun HomeScreen(onNew: () -> Unit, onImport: () -> Unit, onOpen: () -> Un
             Button(
                 onClick = onNew,
                 modifier = Modifier.weight(1f).pressScale(),
-                shape = RoundedCornerShape(14.dp),
-            ) { Text("New project", fontSize = 13.sp) }
+                shape = MaterialTheme.shapes.medium,
+            ) { Text("New project", style = MaterialTheme.typography.labelLarge) }
             Button(
                 onClick = onImport,
                 modifier = Modifier.weight(1f).pressScale(),
-                shape = RoundedCornerShape(14.dp),
+                shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF)),
-            ) { Text("Import Lottie", fontSize = 13.sp) }
+            ) { Text("Import Lottie", style = MaterialTheme.typography.labelLarge) }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Recent", fontSize = 16.sp, color = Color.White, fontWeight = FontWeight.Medium)
+        Text("Recent", style = MaterialTheme.typography.titleMedium, color = Color.White)
         Spacer(Modifier.height(10.dp))
         repeat(3) { i ->
             ListCardRow(
@@ -314,6 +323,8 @@ private fun ProjectsScreen(onOpen: () -> Unit) {
 
 @Composable
 private fun AssetsScreen() {
+    var selected by remember { mutableStateOf<String?>(null) }
+    val haptic = LocalHapticFeedback.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Spacer(Modifier.height(12.dp))
         ScreenHeader("Assets", "Reusable shapes, icons and motion")
@@ -326,7 +337,25 @@ private fun AssetsScreen() {
             "Text motion" to "Kinetic type presets",
             "My components" to "Saved components",
         ).forEach { (name, description) ->
-            ListCardRow(title = name, subtitle = description)
+            val isSelected = selected == name
+            ListCardRow(
+                title = name,
+                subtitle = description,
+                trailingContent = if (isSelected) {
+                    {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = "Selected",
+                            tint = UiAccent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                } else null,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    selected = if (isSelected) null else name
+                },
+            )
         }
     }
 }
@@ -334,20 +363,24 @@ private fun AssetsScreen() {
 @Composable
 private fun SettingsScreen() {
     val version = remember { RottieCore.nativeVersion() }
+    var snapping by remember { mutableStateOf(true) }
+    var autosave by remember { mutableStateOf(true) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Spacer(Modifier.height(12.dp))
         ScreenHeader("Settings", "Editor preferences")
         Spacer(Modifier.height(16.dp))
-        listOf(
-            "Theme" to "Dark",
-            "Default canvas" to "512×512",
-            "Default FPS" to "30",
-            "Snapping" to "On",
-            "Autosave" to "On",
-            "Storage" to "Local",
-        ).forEach { (name, value) ->
-            ListCardRow(title = name, value = value)
-        }
+        ListCardRow(title = "Theme", value = "Dark")
+        ListCardRow(title = "Default canvas", value = "512×512")
+        ListCardRow(title = "Default FPS", value = "30 fps")
+        ListCardRow(
+            title = "Snapping",
+            trailingContent = { Switch(checked = snapping, onCheckedChange = { snapping = it }) },
+        )
+        ListCardRow(
+            title = "Autosave",
+            trailingContent = { Switch(checked = autosave, onCheckedChange = { autosave = it }) },
+        )
+        ListCardRow(title = "Storage", value = "Local only")
         Spacer(Modifier.height(12.dp))
         Text(version, fontSize = 11.sp, color = UiAccent, fontFamily = FontFamily.Monospace)
     }
@@ -360,35 +393,50 @@ private fun NewProjectSheet(onDismiss: () -> Unit) {
     var height by remember { mutableStateOf("512") }
     var fps by remember { mutableStateOf("30") }
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("New project", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Text("Canvas size and frame rate for this project.", color = UiMuted, fontSize = 12.sp)
+        Text("New project", style = MaterialTheme.typography.titleLarge, color = Color.White)
+        Text("Canvas size and frame rate for this project.", style = MaterialTheme.typography.bodySmall, color = UiMuted)
         TextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextField(value = width, onValueChange = { width = it }, label = { Text("Width") }, modifier = Modifier.weight(1f), singleLine = true)
             TextField(value = height, onValueChange = { height = it }, label = { Text("Height") }, modifier = Modifier.weight(1f), singleLine = true)
         }
         TextField(value = fps, onValueChange = { fps = it }, label = { Text("FPS") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Button(
-            onClick = onDismiss,
-            modifier = Modifier.fillMaxWidth().pressScale(),
-            shape = RoundedCornerShape(14.dp),
-        ) { Text("Create", fontSize = 13.sp) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f).pressScale(),
+                shape = MaterialTheme.shapes.medium,
+            ) { Text("Cancel", style = MaterialTheme.typography.labelLarge) }
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f).pressScale(),
+                shape = MaterialTheme.shapes.medium,
+            ) { Text("Create", style = MaterialTheme.typography.labelLarge) }
+        }
     }
 }
 
 @Composable
 private fun ImportSheet(onDismiss: () -> Unit) {
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Import Lottie", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Import Lottie", style = MaterialTheme.typography.titleLarge, color = Color.White)
         Text(
             "Choose a .json or .lottie file from device storage. The source file is never modified.",
-            color = UiMuted, fontSize = 13.sp,
+            style = MaterialTheme.typography.bodyMedium,
+            color = UiMuted,
         )
-        Button(
-            onClick = onDismiss,
-            modifier = Modifier.fillMaxWidth().pressScale(),
-            shape = RoundedCornerShape(14.dp),
-        ) { Text("Open file picker", fontSize = 13.sp) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f).pressScale(),
+                shape = MaterialTheme.shapes.medium,
+            ) { Text("Cancel", style = MaterialTheme.typography.labelLarge) }
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f).pressScale(),
+                shape = MaterialTheme.shapes.medium,
+            ) { Text("Open file picker", style = MaterialTheme.typography.labelLarge) }
+        }
     }
 }
 
@@ -396,7 +444,7 @@ private fun ImportSheet(onDismiss: () -> Unit) {
 private fun ExportSheet(onDismiss: () -> Unit) {
     var format by remember { mutableStateOf("Lottie JSON") }
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Export", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Export", style = MaterialTheme.typography.titleLarge, color = Color.White)
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -419,11 +467,18 @@ private fun ExportSheet(onDismiss: () -> Unit) {
                 .background(Color(0x1AFFD54F))
                 .padding(horizontal = 10.dp, vertical = 8.dp),
         )
-        Button(
-            onClick = onDismiss,
-            modifier = Modifier.fillMaxWidth().pressScale(),
-            shape = RoundedCornerShape(14.dp),
-        ) { Text("Export $format", fontSize = 13.sp) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f).pressScale(),
+                shape = MaterialTheme.shapes.medium,
+            ) { Text("Cancel", style = MaterialTheme.typography.labelLarge) }
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f).pressScale(),
+                shape = MaterialTheme.shapes.medium,
+            ) { Text("Export $format", style = MaterialTheme.typography.labelLarge) }
+        }
     }
 }
 
@@ -440,7 +495,7 @@ private fun PreviewOverlay(onDismiss: () -> Unit) {
     ) {
         GlassSurface(Modifier.padding(24.dp)) {
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Preview", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text("Preview", style = MaterialTheme.typography.titleLarge, color = Color.White)
                 Spacer(Modifier.height(20.dp))
                 Box(
                     Modifier
@@ -451,7 +506,7 @@ private fun PreviewOverlay(onDismiss: () -> Unit) {
                         .background(Brush.radialGradient(listOf(Color(0xFFB3D4FF), Color(0xFF3D5AFE)))),
                 )
                 Slider(value = frame, valueRange = 0f..60f, onValueChange = { frame = it })
-                Text("frame ${frame.toInt()} · opacity ${opacity.toInt()}%", color = UiMuted, fontSize = 12.sp)
+                Text("frame ${frame.toInt()} · opacity ${opacity.toInt()}%", style = MaterialTheme.typography.bodySmall, color = UiMuted)
                 Spacer(Modifier.height(10.dp))
                 Text("Tap to close", color = Color(0xFF888888), fontSize = 11.sp)
             }

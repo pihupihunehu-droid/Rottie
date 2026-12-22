@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -63,6 +64,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rottie.app.ui.RottieAccent
+import dev.rottie.app.ui.RottieMuted
 import dev.rottie.app.ui.pressScale
 import dev.rottie.app.ui.rememberPulse
 import kotlinx.coroutines.delay
@@ -94,6 +97,7 @@ fun EditorScreen(
     var panel by remember { mutableStateOf("Layers") }
     val opacity = RottieCore.nativeFadeOpacity(frame, 0f, 30f)
     val version = remember { RottieCore.nativeVersion() }
+    val haptic = LocalHapticFeedback.current
 
     LaunchedEffect(playing) {
         while (playing) {
@@ -114,7 +118,13 @@ fun EditorScreen(
             onExport = onExport,
         )
 
-        ToolStrip(selected = tool, onSelect = { tool = it })
+        ToolStrip(
+            selected = tool,
+            onSelect = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                tool = it
+            },
+        )
 
         CanvasStage(
             modifier = Modifier.weight(1f),
@@ -125,7 +135,10 @@ fun EditorScreen(
 
         InspectorPanel(
             selected = panel,
-            onSelect = { panel = it },
+            onSelect = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                panel = it
+            },
             frame = frame,
             opacity = opacity,
         )
@@ -153,8 +166,8 @@ private fun EditorTopBar(
     ) {
         GlassButton("Back", onClick = onBack, leadingArrow = true)
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(version, color = Color(0xFF8AB4F8), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+            Text(title, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1)
+            Text(version, color = RottieAccent, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
         }
         GlassButton("Preview", onClick = onPreview)
         GlassButton("Export", onClick = onExport, accent = true)
@@ -166,7 +179,7 @@ private fun GlassButton(text: String, onClick: () -> Unit, accent: Boolean = fal
     androidx.compose.material3.Button(
         onClick = onClick,
         modifier = Modifier.pressScale(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
             containerColor = if (accent) Color(0x55428AFF) else Color(0x33FFFFFF),
             contentColor = Color.White,
@@ -182,7 +195,7 @@ private fun GlassButton(text: String, onClick: () -> Unit, accent: Boolean = fal
             )
             Spacer(Modifier.width(4.dp))
         }
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text(text, style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -261,7 +274,7 @@ private fun CanvasStage(modifier: Modifier, frame: Float, opacity: Float, select
                         )
                         .size(10.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(Color(0xFF8AB4F8))
+                        .background(RottieAccent)
                         .border(1.dp, Color.White, RoundedCornerShape(3.dp)),
                 )
             }
@@ -273,7 +286,7 @@ private fun CanvasStage(modifier: Modifier, frame: Float, opacity: Float, select
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color(0x66080C18))
                 .padding(horizontal = 8.dp, vertical = 4.dp),
-            color = Color(0xFF8AB4F8),
+            color = RottieAccent,
             fontSize = 10.sp,
             fontFamily = FontFamily.Monospace,
         )
@@ -310,16 +323,16 @@ private fun InspectorPanel(selected: String, onSelect: (String) -> Unit, frame: 
                 Modifier
                     .size(16.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(Color(0xFF8AB4F8))
+                    .background(RottieAccent)
                     .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(4.dp)),
             )
             Column(Modifier.weight(1f)) {
                 Text("Glow Circle", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text("shape · opacity ${opacity.toInt()}%", color = Color(0xFFA8B3C7), fontSize = 10.sp)
+                Text("shape · opacity ${opacity.toInt()}%", color = RottieMuted, fontSize = 10.sp)
             }
             Text(
                 "frame ${frame.toInt()}",
-                color = Color(0xFF8AB4F8),
+                color = RottieAccent,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
             )
@@ -334,7 +347,7 @@ private fun InspectorPanel(selected: String, onSelect: (String) -> Unit, frame: 
                 else -> "1 shape layer in this composition"
             },
             modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp),
-            color = Color(0xFFA8B3C7),
+            color = RottieMuted,
             fontSize = 10.sp,
             fontFamily = FontFamily.Monospace,
         )
@@ -426,7 +439,7 @@ private fun TimelinePanel(
             }
             Text(
                 "${frame.toInt()}/60",
-                color = Color(0xFF8AB4F8),
+                color = RottieAccent,
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
             )
@@ -438,64 +451,82 @@ private fun TimelinePanel(
             )
         }
 
-        // Ruler row.
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(22.dp)
-                .padding(start = 80.dp),
-        ) {
-            Box(Modifier.fillMaxWidth()) {
-                for (f in 0..60 step 10) {
+        // Ruler + dope sheet: track labels stay fixed on the left while only
+        // the lanes (and the ruler above them) scroll horizontally.
+        Row(Modifier.fillMaxWidth()) {
+            Column(Modifier.width(80.dp).padding(start = 8.dp)) {
+                Spacer(Modifier.height(22.dp))
+                for (i in 0 until tracks.length()) {
                     Box(
                         Modifier
-                            .offset(x = (f * pxPerFrame).dp)
-                            .width(1.dp)
-                            .height(8.dp)
-                            .background(Color(0x66FFFFFF)),
-                    )
-                    Text(
-                        "$f",
-                        modifier = Modifier.offset(x = (f * pxPerFrame).dp + 3.dp, y = 8.dp),
-                        color = Color(0xFF8A94A6),
-                        fontSize = 9.sp,
-                    )
+                            .height(42.dp)
+                            .fillMaxWidth()
+                            .padding(end = 8.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            tracks.getJSONObject(i).getString("name"),
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
-        }
-
-        // Dope-sheet rows.
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(start = 8.dp, end = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            for (i in 0 until tracks.length()) {
-                TimelineTrackRow(
-                    track = tracks.getJSONObject(i),
-                    points = if (i < keyframes.length()) keyframes.getJSONObject(i).getJSONArray("points") else JSONArray(),
-                    pxPerFrame = pxPerFrame,
-                    playheadX = playheadX,
-                    selectedKeyframe = selectedKeyframe,
-                    onSelectKeyframe = { key ->
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        selectedKeyframe = if (selectedKeyframe == key) null else key
-                    },
-                    selectedClip = selectedClip,
-                    onSelectClip = { key ->
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        selectedClip = if (selectedClip == key) null else key
-                    },
-                )
+            Box(
+                Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState()),
+            ) {
+                Column(Modifier.width(260.dp).padding(end = 12.dp)) {
+                    Box(Modifier.height(22.dp).fillMaxWidth()) {
+                        for (f in 0..60 step 10) {
+                            Box(
+                                Modifier
+                                    .offset(x = (f * pxPerFrame).dp)
+                                    .width(1.dp)
+                                    .height(8.dp)
+                                    .background(Color(0x66FFFFFF)),
+                            )
+                            Text(
+                                "$f",
+                                modifier = Modifier.offset(x = (f * pxPerFrame).dp + 3.dp, y = 8.dp),
+                                color = Color(0xFF8A94A6),
+                                fontSize = 9.sp,
+                            )
+                        }
+                    }
+                    for (i in 0 until tracks.length()) {
+                        Box(
+                            Modifier.height(42.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            TimelineLane(
+                                track = tracks.getJSONObject(i),
+                                points = if (i < keyframes.length()) keyframes.getJSONObject(i).getJSONArray("points") else JSONArray(),
+                                pxPerFrame = pxPerFrame,
+                                playheadX = playheadX,
+                                selectedKeyframe = selectedKeyframe,
+                                onSelectKeyframe = { key ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selectedKeyframe = if (selectedKeyframe == key) null else key
+                                },
+                                selectedClip = selectedClip,
+                                onSelectClip = { key ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    selectedClip = if (selectedClip == key) null else key
+                                },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun TimelineTrackRow(
+private fun TimelineLane(
     track: JSONObject,
     points: JSONArray,
     pxPerFrame: Float,
@@ -506,25 +537,14 @@ private fun TimelineTrackRow(
     onSelectClip: (String) -> Unit,
 ) {
     val trackId = track.optInt("id", 0)
-    Row(
-        modifier = Modifier.height(38.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .clip(RoundedCornerShape(5.dp))
+            .background(Color(0x1AFFFFFF))
+            .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(5.dp)),
     ) {
-        Text(
-            track.getString("name"),
-            modifier = Modifier.width(72.dp),
-            color = Color.White,
-            fontSize = 10.sp,
-            maxLines = 1,
-        )
-        Box(
-            Modifier
-                .width(260.dp)
-                .height(32.dp)
-                .clip(RoundedCornerShape(5.dp))
-                .background(Color(0x1AFFFFFF))
-                .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(5.dp)),
-        ) {
             val clips = track.getJSONArray("clips")
             for (j in 0 until clips.length()) {
                 val clip = clips.getJSONObject(j)
@@ -539,7 +559,7 @@ private fun TimelineTrackRow(
                 )
                 Box(
                     Modifier
-                        .offset(x = left.dp)
+                        .offset(x = left.dp, y = 2.dp)
                         .width(width.dp)
                         .height(28.dp)
                         .graphicsLayer { scaleX = clipScale; scaleY = clipScale }
@@ -563,30 +583,36 @@ private fun TimelineTrackRow(
                     ),
                     label = "keyframe-scale",
                 )
+                // 20dp touch wrapper around the 8dp diamond so it's tappable.
                 Box(
                     Modifier
-                        .offset(x = (point.getDouble("t").toFloat() * pxPerFrame).dp - 4.dp, y = 12.dp)
-                        .size(8.dp)
-                        .graphicsLayer {
-                            rotationZ = if (isHold) 0f else 45f
-                            scaleX = dotScale
-                            scaleY = dotScale
-                        }
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(if (isHold) Color(0xFFFFD54F) else Color(0xFF69F0AE))
-                        .border(if (isSelected) 1.dp else 0.dp, Color.White, RoundedCornerShape(2.dp))
+                        .offset(x = (point.getDouble("t").toFloat() * pxPerFrame).dp - 10.dp, y = 6.dp)
+                        .size(20.dp)
                         .pressScale()
                         .clickable { onSelectKeyframe(key) },
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .size(8.dp)
+                            .graphicsLayer {
+                                rotationZ = if (isHold) 0f else 45f
+                                scaleX = dotScale
+                                scaleY = dotScale
+                            }
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(if (isHold) Color(0xFFFFD54F) else Color(0xFF69F0AE))
+                            .border(if (isSelected) 1.dp else 0.dp, Color.White, RoundedCornerShape(2.dp)),
+                    )
+                }
             }
-            // Playhead follows the frame smoothly (spring from TimelinePanel).
-            Box(
-                Modifier
-                    .offset(x = playheadX)
-                    .width(2.dp)
-                    .fillMaxHeight()
-                    .background(Color(0xFFFF8A65)),
-            )
-        }
+        // Playhead follows the frame smoothly (spring from TimelinePanel).
+        Box(
+            Modifier
+                .offset(x = playheadX)
+                .width(2.dp)
+                .fillMaxHeight()
+                .background(Color(0xFFFF8A65)),
+        )
     }
 }
