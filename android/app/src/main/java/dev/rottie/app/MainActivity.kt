@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
@@ -58,6 +59,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -145,14 +147,14 @@ private fun EditorTopBar(
             .fillMaxWidth()
             .height(56.dp)
             .background(Color(0x99101622))
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GlassButton("Back", onClick = onBack)
+        GlassButton("Back", onClick = onBack, leadingArrow = true)
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 14.sp, maxLines = 1)
-            Text(version, color = Color(0xFF8AB4F8), fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+            Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(version, color = Color(0xFF8AB4F8), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
         }
         GlassButton("Preview", onClick = onPreview)
         GlassButton("Export", onClick = onExport, accent = true)
@@ -160,17 +162,27 @@ private fun EditorTopBar(
 }
 
 @Composable
-private fun GlassButton(text: String, onClick: () -> Unit, accent: Boolean = false) {
+private fun GlassButton(text: String, onClick: () -> Unit, accent: Boolean = false, leadingArrow: Boolean = false) {
     androidx.compose.material3.Button(
         onClick = onClick,
         modifier = Modifier.pressScale(),
+        shape = RoundedCornerShape(12.dp),
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
             containerColor = if (accent) Color(0x55428AFF) else Color(0x33FFFFFF),
             contentColor = Color.White,
         ),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     ) {
-        Text(text, fontSize = 11.sp)
+        if (leadingArrow) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -191,7 +203,7 @@ private fun ToolStrip(selected: String, onSelect: (String) -> Unit) {
                 selected = selected == name,
                 onClick = { onSelect(name) },
                 modifier = Modifier.pressScale(),
-                label = { Text(name, fontSize = 10.sp) },
+                label = { Text(name, fontSize = 11.sp) },
             )
         }
     }
@@ -203,15 +215,15 @@ private fun CanvasStage(modifier: Modifier, frame: Float, opacity: Float, select
         modifier = modifier
             .fillMaxWidth()
             .drawBehind {
-                val step = 24f
+                val step = 28.dp.toPx()
                 var x = 0f
                 while (x <= size.width) {
-                    drawLine(Color(0x10FFFFFF), Offset(x, 0f), Offset(x, size.height), 1f)
+                    drawLine(Color(0x14FFFFFF), Offset(x, 0f), Offset(x, size.height), 1f)
                     x += step
                 }
                 var y = 0f
                 while (y <= size.height) {
-                    drawLine(Color(0x10FFFFFF), Offset(0f, y), Offset(size.width, y), 1f)
+                    drawLine(Color(0x14FFFFFF), Offset(0f, y), Offset(size.width, y), 1f)
                     y += step
                 }
             }
@@ -244,20 +256,25 @@ private fun CanvasStage(modifier: Modifier, frame: Float, opacity: Float, select
                     Modifier
                         .align(pos)
                         .offset(
-                            x = if (pos == Alignment.TopStart || pos == Alignment.BottomStart) (-4).dp else 4.dp,
-                            y = if (pos == Alignment.TopStart || pos == Alignment.TopEnd) (-4).dp else 4.dp,
+                            x = if (pos == Alignment.TopStart || pos == Alignment.BottomStart) (-5).dp else 5.dp,
+                            y = if (pos == Alignment.TopStart || pos == Alignment.TopEnd) (-5).dp else 5.dp,
                         )
-                        .size(8.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Color(0xFF8AB4F8)),
+                        .size(10.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Color(0xFF8AB4F8))
+                        .border(1.dp, Color.White, RoundedCornerShape(3.dp)),
                 )
             }
         }
         Text(
             "$selectedTool · frame ${frame.toInt()}",
-            modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0x66080C18))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             color = Color(0xFF8AB4F8),
-            fontSize = 9.sp,
+            fontSize = 10.sp,
             fontFamily = FontFamily.Monospace,
         )
     }
@@ -279,7 +296,7 @@ private fun InspectorPanel(selected: String, onSelect: (String) -> Unit, frame: 
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             listOf("Layers", "Transform", "Effects", "Easing").forEach { name ->
-                FilterChip(selected = selected == name, onClick = { onSelect(name) }, modifier = Modifier.pressScale(), label = { Text(name, fontSize = 10.sp) })
+                FilterChip(selected = selected == name, onClick = { onSelect(name) }, modifier = Modifier.pressScale(), label = { Text(name, fontSize = 11.sp) })
             }
         }
         Row(
@@ -291,21 +308,36 @@ private fun InspectorPanel(selected: String, onSelect: (String) -> Unit, frame: 
         ) {
             Box(
                 Modifier
-                    .size(14.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(Color(0xFF8AB4F8)),
+                    .size(16.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color(0xFF8AB4F8))
+                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(4.dp)),
             )
             Column(Modifier.weight(1f)) {
-                Text("Glow Circle", color = Color.White, fontSize = 12.sp)
-                Text("shape · opacity ${opacity.toInt()}%", color = Color(0xFF999999), fontSize = 9.sp)
+                Text("Glow Circle", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("shape · opacity ${opacity.toInt()}%", color = Color(0xFFA8B3C7), fontSize = 10.sp)
             }
             Text(
                 "frame ${frame.toInt()}",
                 color = Color(0xFF8AB4F8),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
             )
         }
+        // Panel-aware detail line: selecting a tab now changes visible content,
+        // not just the chip colour.
+        Text(
+            text = when (selected) {
+                "Transform" -> "Position 95, 95 · Scale 100% · Rotation 0°"
+                "Effects" -> "Gaussian Blur · 8 px · renderer-dependent"
+                "Easing" -> "Ease out · bezier keys · frame ${frame.toInt()}"
+                else -> "1 shape layer in this composition"
+            },
+            modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp),
+            color = Color(0xFFA8B3C7),
+            fontSize = 10.sp,
+            fontFamily = FontFamily.Monospace,
+        )
     }
 }
 
@@ -395,7 +427,7 @@ private fun TimelinePanel(
             Text(
                 "${frame.toInt()}/60",
                 color = Color(0xFF8AB4F8),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
             )
             Slider(
@@ -411,7 +443,7 @@ private fun TimelinePanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(22.dp)
-                .padding(start = 76.dp),
+                .padding(start = 80.dp),
         ) {
             Box(Modifier.fillMaxWidth()) {
                 for (f in 0..60 step 10) {
@@ -425,8 +457,8 @@ private fun TimelinePanel(
                     Text(
                         "$f",
                         modifier = Modifier.offset(x = (f * pxPerFrame).dp + 3.dp, y = 8.dp),
-                        color = Color(0xFF777777),
-                        fontSize = 8.sp,
+                        color = Color(0xFF8A94A6),
+                        fontSize = 9.sp,
                     )
                 }
             }
@@ -480,9 +512,9 @@ private fun TimelineTrackRow(
     ) {
         Text(
             track.getString("name"),
-            modifier = Modifier.width(68.dp),
+            modifier = Modifier.width(72.dp),
             color = Color.White,
-            fontSize = 9.sp,
+            fontSize = 10.sp,
             maxLines = 1,
         )
         Box(
@@ -490,7 +522,8 @@ private fun TimelineTrackRow(
                 .width(260.dp)
                 .height(32.dp)
                 .clip(RoundedCornerShape(5.dp))
-                .background(Color(0x1AFFFFFF)),
+                .background(Color(0x1AFFFFFF))
+                .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(5.dp)),
         ) {
             val clips = track.getJSONArray("clips")
             for (j in 0 until clips.length()) {
