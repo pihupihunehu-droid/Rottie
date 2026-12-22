@@ -84,3 +84,18 @@ one-off designs. Token source of truth in code: `ui/Theme.kt`.
 - [ ] Editor micro-labels still use a few explicit sizes (10–11sp) — same ramp values, migration optional
 - [ ] Translucent panel hexes in the editor are glass tints over the backdrop — intentional, not brand drift
 - [ ] Not yet device-verified (no emulator in build VM); verify on device/emulator next pass
+
+## Reference board (pass 3 — screens actually viewed via design MCP)
+
+Studied with `refero_get_screen_image` / `refero_search_screens` (Refero):
+
+| Reference | Pattern seen | Adopted in Rottie |
+|---|---|---|
+| TikTok iOS editor (`b13f0e31…`, Edit/Timeline & History) | Preview top, timecode + transport icons, ruler labels, filmstrip clips, **one continuous playhead line** crossing ruler + lanes | Continuous playhead overlay with handle diamond; fixed labels + scrolling lanes; larger artboard with glow |
+| Lake gallery iOS (`72946aac…`, Cards & Tiles/Thumbnail) | Large thumbnail-first artwork card dominating the screen, title below | Home hero preview card; Projects 2-column thumbnail grid |
+| Untitled music home (`e3e98ea4…`, Cards & Tiles/Badge/Gradient) | Home cards with badges and gradient thumbs | OFFLINE pill badge; gradient thumbnails on Recent/projects |
+| Glorify web editor (`af3b4126…`, Toolbar/Sidebar/Side Sheet patterns) | Floating toolbar + side inspector dock | Floating segmented tool pill bar; floating glass inspector panel |
+| Stardust/Joi settings iOS (List + Switch & Toggle) | Grouped settings list with native switches | Settings as one grouped glass panel with dividers + native Switch rows |
+
+Rejected: copying TikTok's record button / brand colours (context differs);
+serif display type from the gallery reference (Rottie stays grotesk/system sans).

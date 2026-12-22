@@ -11,6 +11,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -30,12 +32,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -140,10 +149,13 @@ fun RottieApp() {
                     Scaffold(
                         containerColor = Color(0xFF080C18),
                         bottomBar = {
-                            RottieBottomBar(selected = tab, onSelect = { next ->
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                tab = next
-                            })
+                            Column {
+                                HorizontalDivider(color = Color(0x14FFFFFF))
+                                RottieBottomBar(selected = tab, onSelect = { next ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    tab = next
+                                })
+                            }
                         },
                     ) { innerPadding ->
                         Box(Modifier.fillMaxSize().padding(innerPadding)) {
@@ -241,6 +253,7 @@ private fun ListCardRow(
     value: String? = null,
     showChevron: Boolean = false,
     onClick: (() -> Unit)? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     var mod = Modifier.fillMaxWidth().padding(vertical = 5.dp)
@@ -251,6 +264,7 @@ private fun ListCardRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            leadingContent?.invoke()
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = Color.White)
                 if (subtitle != null) {
@@ -276,30 +290,140 @@ private fun ListCardRow(
 private fun HomeScreen(onNew: () -> Unit, onImport: () -> Unit, onOpen: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Spacer(Modifier.height(12.dp))
-        ScreenHeader("Workspace", "Offline-first · Rust engine")
-        Spacer(Modifier.height(20.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF405BFF), Color(0xFF7084FF)))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(16.dp).clip(RoundedCornerShape(50)).background(Color.White))
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Rottie", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                Text("Offline-first · Rust engine", style = MaterialTheme.typography.bodySmall, color = UiMuted)
+            }
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(UiAccent.copy(alpha = 0.14f))
+                    .border(1.dp, UiAccent.copy(alpha = 0.35f), RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            ) {
+                Text("OFFLINE", style = MaterialTheme.typography.labelSmall, color = UiAccent)
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        Text("Workspace", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+        Spacer(Modifier.height(4.dp))
+        Text("Create, animate and export — no internet needed.", style = MaterialTheme.typography.bodySmall, color = UiMuted)
+        Spacer(Modifier.height(18.dp))
+        // Hero preview card — tap to open the editor.
+        GlassSurface(Modifier.fillMaxWidth().pressScale().clickable(onClick = onOpen)) {
+            Column {
+                Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .size(150.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Brush.radialGradient(listOf(UiAccent.copy(alpha = 0.30f), Color.Transparent))),
+                    )
+                    Box(
+                        Modifier
+                            .size(104.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0x12000000))
+                            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(56.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Brush.radialGradient(listOf(Color(0xFFB3D4FF), Color(0xFF3D5AFE)))),
+                        )
+                    }
+                    Text(
+                        "512×512",
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x66000000))
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Glow Circle", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                        Text("512×512 · 30 fps · 3.0 s", style = MaterialTheme.typography.bodySmall, color = UiMuted)
+                    }
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = "Open editor", tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
                 onClick = onNew,
-                modifier = Modifier.weight(1f).pressScale(),
+                modifier = Modifier.weight(1f).height(52.dp).pressScale(),
                 shape = MaterialTheme.shapes.medium,
-            ) { Text("New project", style = MaterialTheme.typography.labelLarge) }
-            Button(
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("New project", style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(
                 onClick = onImport,
-                modifier = Modifier.weight(1f).pressScale(),
+                modifier = Modifier.weight(1f).height(52.dp).pressScale(),
                 shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF)),
             ) { Text("Import Lottie", style = MaterialTheme.typography.labelLarge) }
         }
         Spacer(Modifier.height(24.dp))
         Text("Recent", style = MaterialTheme.typography.titleMedium, color = Color.White)
         Spacer(Modifier.height(10.dp))
+        val thumbs = listOf(
+            Color(0xFF405BFF) to Color(0xFF7084FF),
+            Color(0xFF8B7CFF) to Color(0xFFFF7EB6),
+            Color(0xFF2ED3A3) to Color(0xFF428AFF),
+        )
         repeat(3) { i ->
+            val (c1, c2) = thumbs[i]
             ListCardRow(
                 title = "Untitled ${i + 1}",
                 subtitle = "512×512 · 30 fps · 3.0 s",
                 showChevron = true,
                 onClick = onOpen,
+                leadingContent = {
+                    Box(
+                        Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Brush.linearGradient(listOf(c1, c2))),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(16.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.9f)))
+                    }
+                },
             )
         }
     }
@@ -307,16 +431,50 @@ private fun HomeScreen(onNew: () -> Unit, onImport: () -> Unit, onOpen: () -> Un
 
 @Composable
 private fun ProjectsScreen(onOpen: () -> Unit) {
+    val projects = listOf(
+        Triple("Glow loader", "512×512 · 30 fps · 2.0 s", Color(0xFF405BFF) to Color(0xFF7084FF)),
+        Triple("Button tap", "256×256 · 60 fps · 0.8 s", Color(0xFF8B7CFF) to Color(0xFFFF7EB6)),
+        Triple("Onboarding", "800×600 · 30 fps · 4.5 s", Color(0xFF2ED3A3) to Color(0xFF428AFF)),
+    )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Spacer(Modifier.height(12.dp))
         ScreenHeader("Projects", "Your animation projects")
         Spacer(Modifier.height(16.dp))
-        listOf(
-            "Glow loader" to "512×512 · 30 fps · 2.0 s",
-            "Button tap" to "256×256 · 60 fps · 0.8 s",
-            "Onboarding" to "800×600 · 30 fps · 4.5 s",
-        ).forEach { (name, meta) ->
-            ListCardRow(title = name, subtitle = meta, showChevron = true, onClick = onOpen)
+        projects.chunked(2).forEach { rowItems ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                rowItems.forEach { (name, meta, colors) ->
+                    GlassSurface(Modifier.weight(1f).pressScale().clickable(onClick = onOpen)) {
+                        Column {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(92.dp)
+                                    .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                                    .background(Brush.linearGradient(listOf(colors.first, colors.second))),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(11.dp))
+                                        .background(Color(0x33FFFFFF))
+                                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(11.dp)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(name.take(1), style = MaterialTheme.typography.titleMedium, color = Color.White)
+                                }
+                            }
+                            Column(Modifier.padding(12.dp)) {
+                                Text(name, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1)
+                                Spacer(Modifier.height(2.dp))
+                                Text(meta, style = MaterialTheme.typography.labelSmall, color = UiMuted, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+                if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
@@ -336,26 +494,82 @@ private fun AssetsScreen() {
             "Transitions" to "Scene transitions",
             "Text motion" to "Kinetic type presets",
             "My components" to "Saved components",
-        ).forEach { (name, description) ->
-            val isSelected = selected == name
-            ListCardRow(
-                title = name,
-                subtitle = description,
-                trailingContent = if (isSelected) {
-                    {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = "Selected",
-                            tint = UiAccent,
-                            modifier = Modifier.size(18.dp),
-                        )
+        ).chunked(2).forEach { rowItems ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                rowItems.forEach { (name, description) ->
+                    val isSelected = selected == name
+                    val icon = when (name) {
+                        "Shapes" -> Icons.Default.Star
+                        "Icons" -> Icons.Default.Favorite
+                        "Loaders" -> Icons.Default.Refresh
+                        "Transitions" -> Icons.AutoMirrored.Filled.KeyboardArrowRight
+                        "Text motion" -> Icons.Default.Edit
+                        else -> Icons.Default.Build
                     }
-                } else null,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    selected = if (isSelected) null else name
-                },
-            )
+                    GlassSurface(
+                        Modifier.weight(1f).pressScale().clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selected = if (isSelected) null else name
+                        },
+                    ) {
+                        Column(Modifier.padding(14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier
+                                        .size(42.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primary
+                                            else UiAccent.copy(alpha = 0.14f),
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        icon,
+                                        contentDescription = null,
+                                        tint = if (isSelected) Color.White else UiAccent,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                                Spacer(Modifier.weight(1f))
+                                if (isSelected) {
+                                    Icon(Icons.Default.Check, contentDescription = "Selected", tint = UiAccent, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Text(name, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1)
+                            Spacer(Modifier.height(2.dp))
+                            Text(description, style = MaterialTheme.typography.labelSmall, color = UiMuted, maxLines = 2)
+                        }
+                    }
+                }
+                if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    title: String,
+    value: String? = null,
+    switchChecked: Boolean? = null,
+    onSwitchChange: ((Boolean) -> Unit)? = null,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = Color.White,
+            modifier = Modifier.weight(1f),
+        )
+        if (value != null) Text(value, style = MaterialTheme.typography.bodySmall, color = UiMuted)
+        if (switchChecked != null && onSwitchChange != null) {
+            Switch(checked = switchChecked, onCheckedChange = onSwitchChange)
         }
     }
 }
@@ -369,18 +583,21 @@ private fun SettingsScreen() {
         Spacer(Modifier.height(12.dp))
         ScreenHeader("Settings", "Editor preferences")
         Spacer(Modifier.height(16.dp))
-        ListCardRow(title = "Theme", value = "Dark")
-        ListCardRow(title = "Default canvas", value = "512×512")
-        ListCardRow(title = "Default FPS", value = "30 fps")
-        ListCardRow(
-            title = "Snapping",
-            trailingContent = { Switch(checked = snapping, onCheckedChange = { snapping = it }) },
-        )
-        ListCardRow(
-            title = "Autosave",
-            trailingContent = { Switch(checked = autosave, onCheckedChange = { autosave = it }) },
-        )
-        ListCardRow(title = "Storage", value = "Local only")
+        GlassSurface(Modifier.fillMaxWidth()) {
+            Column {
+                SettingsRow(title = "Theme", value = "Dark")
+                HorizontalDivider(color = Color(0x14FFFFFF))
+                SettingsRow(title = "Default canvas", value = "512×512")
+                HorizontalDivider(color = Color(0x14FFFFFF))
+                SettingsRow(title = "Default FPS", value = "30 fps")
+                HorizontalDivider(color = Color(0x14FFFFFF))
+                SettingsRow(title = "Snapping", switchChecked = snapping, onSwitchChange = { snapping = it })
+                HorizontalDivider(color = Color(0x14FFFFFF))
+                SettingsRow(title = "Autosave", switchChecked = autosave, onSwitchChange = { autosave = it })
+                HorizontalDivider(color = Color(0x14FFFFFF))
+                SettingsRow(title = "Storage", value = "Local only")
+            }
+        }
         Spacer(Modifier.height(12.dp))
         Text(version, fontSize = 11.sp, color = UiAccent, fontFamily = FontFamily.Monospace)
     }

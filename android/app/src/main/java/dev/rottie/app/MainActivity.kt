@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,6 +18,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rottie.app.ui.GlassSurface
 import dev.rottie.app.ui.RottieAccent
 import dev.rottie.app.ui.RottieMuted
 import dev.rottie.app.ui.pressScale
@@ -80,6 +83,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** Per-track lane colours (editor data colours, like After Effects layer colours). */
+private val TrackColors = listOf(
+    Color(0xFF428AFF),
+    Color(0xFF8B7CFF),
+    Color(0xFF2ED3A3),
+    Color(0xFFFF7EB6),
+)
 
 /**
  * Immersive editor — fixed zones, no whole-screen scroll.
@@ -164,7 +175,17 @@ private fun EditorTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GlassButton("Back", onClick = onBack, leadingArrow = true)
+        Box(
+            Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color(0x33FFFFFF))
+                .pressScale()
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(18.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = Color.White, maxLines = 1)
             Text(version, color = RottieAccent, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
@@ -175,26 +196,17 @@ private fun EditorTopBar(
 }
 
 @Composable
-private fun GlassButton(text: String, onClick: () -> Unit, accent: Boolean = false, leadingArrow: Boolean = false) {
+private fun GlassButton(text: String, onClick: () -> Unit, accent: Boolean = false) {
     androidx.compose.material3.Button(
         onClick = onClick,
         modifier = Modifier.pressScale(),
         shape = MaterialTheme.shapes.small,
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-            containerColor = if (accent) Color(0x55428AFF) else Color(0x33FFFFFF),
+            containerColor = if (accent) MaterialTheme.colorScheme.primary else Color(0x33FFFFFF),
             contentColor = Color.White,
         ),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     ) {
-        if (leadingArrow) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(4.dp))
-        }
         Text(text, style = MaterialTheme.typography.labelMedium)
     }
 }
@@ -204,20 +216,44 @@ private fun ToolStrip(selected: String, onSelect: (String) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .background(Color(0x660A0F1C))
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 10.dp),
+            .height(56.dp)
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        listOf("Select", "Shape", "Pen", "Text", "Image", "Eraser").forEach { name ->
-            FilterChip(
-                selected = selected == name,
-                onClick = { onSelect(name) },
-                modifier = Modifier.pressScale(),
-                label = { Text(name, fontSize = 11.sp) },
-            )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0x660A0F1C))
+                .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(20.dp))
+                .horizontalScroll(rememberScrollState())
+                .padding(4.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("Select", "Shape", "Pen", "Text", "Image", "Eraser").forEach { name ->
+                    val isSelected = selected == name
+                    val bg by animateColorAsState(
+                        targetValue = if (isSelected) Color(0xFF405BFF) else Color.Transparent,
+                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                        label = "tool-pill",
+                    )
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(bg)
+                            .pressScale()
+                            .clickable { onSelect(name) }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            name,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (isSelected) Color.White else RottieMuted,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -246,16 +282,31 @@ private fun CanvasStage(modifier: Modifier, frame: Float, opacity: Float, select
         // Artboard with grid + selection handles — actual editor canvas feel.
         Box(
             modifier = Modifier
-                .size(190.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .fillMaxWidth(0.82f)
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(14.dp))
                 .background(Color(0x12000000))
-                .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(10.dp)),
+                .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
+            // Safe-area guide inside the artboard.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(14.dp)
+                    .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)),
+            )
+            // Soft glow halo behind the object (glow, not shadow).
+            Box(
+                Modifier
+                    .size(170.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Brush.radialGradient(listOf(Color(0x38428AFF), Color.Transparent))),
+            )
             val pulse = rememberPulse()
             Box(
                 modifier = Modifier
-                    .size(96.dp)
+                    .size(118.dp)
                     .graphicsLayer(
                         alpha = (opacity / 100f).coerceIn(0f, 1f),
                         scaleX = pulse,
@@ -298,9 +349,11 @@ private fun InspectorPanel(selected: String, onSelect: (String) -> Unit, frame: 
     Column(
         Modifier
             .fillMaxWidth()
-            .height(104.dp)
-            .background(Color(0x88101622)),
+            .height(118.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
+        GlassSurface(Modifier.fillMaxSize()) {
+            Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -351,6 +404,8 @@ private fun InspectorPanel(selected: String, onSelect: (String) -> Unit, frame: 
             fontSize = 10.sp,
             fontFamily = FontFamily.Monospace,
         )
+            }
+        }
     }
 }
 
@@ -464,12 +519,21 @@ private fun TimelinePanel(
                             .padding(end = 8.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        Text(
-                            tracks.getJSONObject(i).getString("name"),
-                            color = Color.White,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier
+                                    .size(8.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(TrackColors[i % TrackColors.size]),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                tracks.getJSONObject(i).getString("name"),
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -505,7 +569,7 @@ private fun TimelinePanel(
                                 track = tracks.getJSONObject(i),
                                 points = if (i < keyframes.length()) keyframes.getJSONObject(i).getJSONArray("points") else JSONArray(),
                                 pxPerFrame = pxPerFrame,
-                                playheadX = playheadX,
+                                color = TrackColors[i % TrackColors.size],
                                 selectedKeyframe = selectedKeyframe,
                                 onSelectKeyframe = { key ->
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -520,6 +584,21 @@ private fun TimelinePanel(
                         }
                     }
                 }
+                // Continuous playhead across ruler + lanes (editor reference pattern).
+                Box(
+                    Modifier
+                        .offset(x = playheadX)
+                        .width(2.dp)
+                        .height((22 + tracks.length() * 42).dp)
+                        .background(Color(0xFFFF8A65)),
+                )
+                Box(
+                    Modifier
+                        .offset(x = playheadX - 3.dp, y = 1.dp)
+                        .size(8.dp)
+                        .graphicsLayer { rotationZ = 45f }
+                        .background(Color(0xFFFF8A65)),
+                )
             }
         }
     }
@@ -530,7 +609,7 @@ private fun TimelineLane(
     track: JSONObject,
     points: JSONArray,
     pxPerFrame: Float,
-    playheadX: Dp,
+    color: Color,
     selectedKeyframe: String?,
     onSelectKeyframe: (String) -> Unit,
     selectedClip: String?,
@@ -564,7 +643,7 @@ private fun TimelineLane(
                         .height(28.dp)
                         .graphicsLayer { scaleX = clipScale; scaleY = clipScale }
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0x66428AFF), Color(0x338AB4F8))))
+                        .background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.7f), color.copy(alpha = 0.3f))))
                         .border(if (isSelected) 2.dp else 0.dp, Color(0xFF69F0AE), RoundedCornerShape(4.dp))
                         .pressScale()
                         .clickable { onSelectClip(key) },
@@ -606,13 +685,6 @@ private fun TimelineLane(
                     )
                 }
             }
-        // Playhead follows the frame smoothly (spring from TimelinePanel).
-        Box(
-            Modifier
-                .offset(x = playheadX)
-                .width(2.dp)
-                .fillMaxHeight()
-                .background(Color(0xFFFF8A65)),
-        )
+        // Continuous playhead is drawn by TimelinePanel across ruler + lanes.
     }
 }
